@@ -66,7 +66,7 @@ $env:TARGET="prod"; npx playwright test
 Workflow: `.github/workflows/e2e.yml`
 
 - **Manual**: Actions > E2E tests > Run workflow. Choose `staging` or `prod`.
-- **Weekly**: every Monday around 03:17 Sofia time. Tests production and staging, including external links.
+- **Weekly**: every Monday around 03:00 (Europe/Sofia). Tests production and staging, including external links.
 - **Before deploy**: the staging repo calls this workflow. If tests fail, the deploy to production stops.
 
 The HTML report is saved as an artifact for 30 days. It is also published on GitHub Pages, if Pages is enabled for this repo (Settings > Pages > Source: GitHub Actions).
