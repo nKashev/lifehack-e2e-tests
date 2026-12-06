@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { crawl } from '../utils/crawler';
 import { BASE_URL, PROD_ORIGIN, isProd, isStaging, toTestedUrl } from '../utils/env';
 import { canonical, hreflangs, jsonLd, metaDescription, robotsMeta, title } from '../utils/html';
-import { MUST_BE_INDEXABLE } from '../data/pages';
+import { INTENTIONALLY_NOINDEX, MUST_BE_INDEXABLE } from '../data/pages';
 
 test.describe('SEO', () => {
   test('titles, descriptions, canonical, hreflang and robots meta', async ({ request }) => {
@@ -44,7 +44,9 @@ test.describe('SEO', () => {
         }
 
         const robots = robotsMeta(html) ?? '';
-        if (isProd) expect.soft(robots, `${page.path} must not be noindex on production`).not.toContain('noindex');
+        if (isProd && !INTENTIONALLY_NOINDEX.includes(page.path)) {
+          expect.soft(robots, `${page.path} must not be noindex on production`).not.toContain('noindex');
+        }
         if (isStaging) expect.soft(robots, `${page.path} must be noindex on staging`).toContain('noindex');
 
         let jsonOk = true;
@@ -106,7 +108,9 @@ test.describe('SEO', () => {
     expect(txt).toMatch(/^> .+/m);
     const links = [...txt.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map((m) => m[1]);
     expect(links.length, 'has Markdown links').toBeGreaterThan(10);
-    for (const link of links.filter((l) => l.startsWith(PROD_ORIGIN))) {
+    // staging has no sitemap.xml on purpose
+    const toCheck = links.filter((l) => l.startsWith(PROD_ORIGIN) && !(isStaging && l.endsWith('/sitemap.xml')));
+    for (const link of toCheck) {
       await test.step(link, async () => {
         const r = await request.get(toTestedUrl(link));
         expect.soft(r.status(), `${link} status`).toBe(200);

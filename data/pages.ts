@@ -18,6 +18,9 @@ export const SERVICE_PAGES: Array<{ bg: string; en: string }> = [
   { bg: '/services/prosledyavane-i-konversii/', en: '/en/services/tracking-and-conversions/' },
 ];
 
+/** Legal pages are noindex on purpose (they have no search value). */
+export const INTENTIONALLY_NOINDEX = ['/privacy/', '/terms/', '/en/privacy/', '/en/terms/'];
+
 /** Pages that must be indexed on production. robots.txt must not block them. */
 export const MUST_BE_INDEXABLE = ['/', '/about/', '/services/', '/blog/', '/contact/', '/en/', '/en/blog/'];
 

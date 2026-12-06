@@ -21,7 +21,8 @@ test('chat button opens contact options with accessible names', async ({ page })
   await expect(page.locator('#chat-buttons a[href^="tel:+359"]')).toHaveCount(1);
   await expect(page.locator('#chat-buttons a[href*="wa.me/"]')).toHaveCount(1);
 
-  // Keyboard: Enter closes it again
+  // Keyboard: Enter closes it again (wait for the opening animation, about 400 ms)
+  await page.waitForTimeout(500);
   await activator.focus();
   await page.keyboard.press('Enter');
   await expect(activator).toHaveAttribute('aria-expanded', 'false');
