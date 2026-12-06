@@ -26,13 +26,21 @@ The tests check the real website by its URL:
 
 Site checks run once in desktop Chrome. UI tests run in 3 browsers: desktop Chrome, mobile Chrome (Pixel 7) and mobile Safari (iPhone 14).
 
-## Run on your computer
+## Run on your computer (Linux)
 
-You need [Node.js 22](https://nodejs.org).
+You need [Node.js 22](https://nodejs.org). The easiest way on Linux is [nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
+nvm install 22        # .nvmrc in this repo says 22, so later just: nvm use
+```
+
+Install the project and the browsers. `--with-deps` also installs the system libraries the browsers need (it asks for your sudo password):
+
+```bash
+git clone https://github.com/nKashev/lifehack-e2e-tests
+cd lifehack-e2e-tests
 npm ci
-npx playwright install
+npx playwright install --with-deps
 ```
 
 Run the tests:
@@ -48,18 +56,16 @@ npm run report              # open the last HTML report
 Useful options:
 
 ```bash
+TARGET=prod npx playwright test                         # choose the site with TARGET
 npx playwright test tests/cookie-banner.spec.ts         # one file
 npx playwright test --project=mobile-safari             # one browser
 npx playwright test -g "Accept"                         # tests with "Accept" in the name
 npx playwright test --headed                            # see the browser
 npx playwright test --debug                             # step by step
+npx playwright codegen https://staging.lifehacksoftware.com   # record clicks and get test code
 ```
 
-On Windows PowerShell you can also set the target like this:
-
-```powershell
-$env:TARGET="prod"; npx playwright test
-```
+Mobile Safari runs on WebKit. On Linux it works well for these tests, but it is not 100% the same as Safari on a real iPhone.
 
 ## In GitHub Actions
 
