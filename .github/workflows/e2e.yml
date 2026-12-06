@@ -1,0 +1,106 @@
+name: E2E tests
+
+on:
+  # Manual run from the Actions tab
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which site to test'
+        type: choice
+        options: [staging, prod]
+        default: staging
+      external_links:
+        description: 'Also check external links (slower)'
+        type: boolean
+        default: false
+  # Weekly run: Monday around 03:17 Sofia time (cron is in UTC)
+  schedule:
+    - cron: '17 1 * * 1'
+  # Called from the staging repo before a deploy to production
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: staging
+      external_links:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event_name }}-${{ inputs.target || 'weekly' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: E2E (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Weekly run tests both sites, other runs test the chosen one
+        target: ${{ fromJSON(github.event_name == 'schedule' && '["prod","staging"]' || format('["{0}"]', inputs.target)) }}
+    env:
+      TARGET: ${{ matrix.target }}
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nKashev/lifehack-e2e-tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run tests
+        run: |
+          if [ "${{ github.event_name == 'schedule' || inputs.external_links }}" = "true" ]; then
+            npx playwright test
+          else
+            npx playwright test --grep-invert @external
+          fi
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.target }}
+          path: playwright-report/
+          retention-days: 30
+
+  # Publish the HTML report on GitHub Pages (not for calls from other repos)
+  publish-report:
+    if: ${{ !cancelled() && github.event_name != 'workflow_call' && github.repository == 'nKashev/lifehack-e2e-tests' }}
+    needs: test
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-report-*
+          path: site
+      - name: Build index
+        run: |
+          cd site
+          for d in playwright-report-*; do mv "$d" "${d#playwright-report-}"; done
+          {
+            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>LifeHack E2E reports</title></head><body style="font-family:sans-serif;padding:2rem">'
+            echo "<h1>LifeHack E2E reports</h1><p>Run: $(date -u '+%Y-%m-%d %H:%M UTC') - <a href=\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\">workflow run</a></p><ul>"
+            for d in */; do echo "<li><a href=\"${d}index.html\">${d%/}</a></li>"; done
+            echo '</ul></body></html>'
+          } > index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
