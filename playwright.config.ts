@@ -16,7 +16,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI
-    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    ? [['list'], ['github'], ['html', { open: 'never' }], ['json', { outputFile: 'playwright-report/results.json' }]]
     : [['list'], ['html', { open: 'on-failure' }]],
   metadata: { target: TARGET, baseURL: BASE_URL },
   use: {

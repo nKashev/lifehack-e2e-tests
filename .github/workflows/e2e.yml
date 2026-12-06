@@ -64,6 +64,11 @@ jobs:
           else
             npx playwright test --grep-invert @external
           fi
+      - name: Save run info
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p playwright-report
+          echo '{"event":"${{ github.event_name == 'schedule' && 'седмично' || github.event_name == 'workflow_dispatch' && 'ръчно' || 'преди deploy' }}","runUrl":"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' > playwright-report/run.json
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -82,6 +87,7 @@ jobs:
       pages: write
       id-token: write
       contents: read
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -97,22 +103,34 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Report not published::GitHub Pages is not enabled. Go to Settings > Pages > Source: GitHub Actions. The report is still available as an artifact."
           fi
+      - uses: actions/checkout@v4
+        if: steps.pages.outputs.enabled == 'true'
       - uses: actions/download-artifact@v4
         if: steps.pages.outputs.enabled == 'true'
         with:
           pattern: playwright-report-*
           path: site
-      - name: Build index
+      - name: Keep the last report of the site that was not tested in this run
         if: steps.pages.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd site
-          for d in playwright-report-*; do mv "$d" "${d#playwright-report-}"; done
-          {
-            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>LifeHack E2E reports</title></head><body style="font-family:sans-serif;padding:2rem">'
-            echo "<h1>LifeHack E2E reports</h1><p>Run: $(date -u '+%Y-%m-%d %H:%M UTC') - <a href=\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\">workflow run</a></p><ul>"
-            for d in */; do echo "<li><a href=\"${d}index.html\">${d%/}</a></li>"; done
-            echo '</ul></body></html>'
-          } > index.html
+          for d in playwright-report-*; do [ -d "$d" ] && mv "$d" "${d#playwright-report-}"; done
+          for t in prod staging; do
+            if [ ! -d "$t" ]; then
+              id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=playwright-report-$t&per_page=1" -q '.artifacts[0].id // empty')
+              if [ -n "$id" ]; then
+                gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$t.zip" && mkdir -p "$t" && unzip -q "$t.zip" -d "$t" && rm "$t.zip"
+                echo "Restored last $t report (artifact $id)"
+              fi
+            fi
+          done
+      - name: Build index
+        if: steps.pages.outputs.enabled == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .github/scripts/build-index.mjs site
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.enabled == 'true'
         with:
