@@ -49,8 +49,7 @@ test.describe('Cookie banner', () => {
     expect(JSON.stringify(def)).toContain('"analytics_storage":"denied"');
   });
 
-  test('on phones the buttons are below the text', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'mobile only');
+  test('on phones the buttons are below the text @mobile', async ({ page }) => {
     await page.goto('/');
     const text = await page.locator(`${banner} .lh-notice-text`).boundingBox();
     const actions = await page.locator(`${banner} .lh-notice-actions`).boundingBox();

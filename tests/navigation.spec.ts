@@ -38,8 +38,7 @@ for (const lang of ['bg', 'en'] as const) {
   });
 }
 
-test('mobile menu closes after choosing a link', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'mobile only');
+test('mobile menu closes after choosing a link @mobile', async ({ page }) => {
   await page.goto('/');
   await openMenuIfMobile(page);
   await page.locator('.nav-menu a[href="/about/"]').click();

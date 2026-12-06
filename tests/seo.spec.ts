@@ -84,8 +84,12 @@ test.describe('SEO', () => {
     }
   });
 
-  test('sitemap.xml lists working, indexable pages', async ({ request }) => {
-    test.skip(isStaging, 'staging has no sitemap on purpose');
+  test('sitemap.xml: lists working pages on production, does not exist on staging', async ({ request }) => {
+    if (isStaging) {
+      // Staging must not help search engines find it
+      expect((await request.get('/sitemap.xml')).status(), 'staging has no sitemap').toBe(404);
+      return;
+    }
     const res = await request.get('/sitemap.xml');
     expect(res.status()).toBe(200);
     const xml = await res.text();

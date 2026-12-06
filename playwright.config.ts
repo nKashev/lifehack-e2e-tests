@@ -31,7 +31,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'site-checks', testMatch: siteChecks, use: { ...devices['Desktop Chrome'] } },
-    { name: 'desktop-chrome', testMatch: uiChecks, use: { ...devices['Desktop Chrome'] } },
+    // Tests tagged @mobile only make sense on phones
+    { name: 'desktop-chrome', testMatch: uiChecks, grepInvert: /@mobile/, use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-chrome', testMatch: uiChecks, use: { ...devices['Pixel 7'] } },
     { name: 'mobile-safari', testMatch: uiChecks, use: { ...devices['iPhone 14'] } },
   ],
