@@ -10,7 +10,8 @@ const pages = [
 
 for (const path of pages) {
   test(`accessibility (axe) ${path}`, async ({ page }) => {
-    await page.goto(path);
+    const res = await page.goto(path);
+    expect(res?.status(), `${path} loads`).toBe(200);
     // Close the cookie banner, it is not part of the page content
     await page.evaluate(() => {
       const b = document.getElementById('lh-notice');
