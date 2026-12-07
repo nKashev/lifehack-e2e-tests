@@ -13,9 +13,9 @@ on:
         description: 'Also check external links (slower)'
         type: boolean
         default: false
-  # Weekly run: Monday around 03:17 Sofia time (cron is in UTC)
+  # Weekly run: Monday around 02:00 or 03:00 Sofia time (cron is in UTC)
   schedule:
-    - cron: '17 1 * * 1'
+    - cron: '0 0 * * 1'
   # Called from the staging repo before a deploy to production
   workflow_call:
     inputs:
